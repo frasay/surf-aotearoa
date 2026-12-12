@@ -8,6 +8,9 @@ import { XRSupRig } from './xrRig.js';
 import { BoardHud } from './boardHud.js';
 import { CoastalAudio } from './coastalAudio.js';
 import { inkSharedUniforms } from './inkMaterial.js';
+import { initAnalytics, trackEvent } from './analytics.js';
+
+initAnalytics();
 
 const settings = new GameSettings();
 const scene = new THREE.Scene();
@@ -43,11 +46,20 @@ supBoard.onWaveCaught = () => {
   boardHud.showToast('DROP-IN! SPREAD ARMS & TILT TO CARVE ->', 2.6);
   xrRig.pulseBothHaptics(0.42, 90);
   coastalAudio.triggerSplash(0.75);
+  trackEvent('wave_caught', {
+    wave_preset: settings.getWavePresetName(),
+    break_direction: settings.breakDirection > 0 ? 'right' : 'left',
+    vr_active: settings.isVrActive,
+  });
 };
 supBoard.onWipedOut = () => {
   boardHud.showToast('WIPEOUT — HEADING OUT THE BACK...', 1.8);
   xrRig.pulseBothHaptics(0.75, 180);
   coastalAudio.triggerSplash(1.0);
+  trackEvent('wipeout', {
+    ride_time_s: Number(settings.currentRideTime.toFixed(1)),
+    top_speed_kmh: Number((settings.topSpeedMps * 3.6).toFixed(1)),
+  });
 };
 supBoard.onReset = () => {
   boardHud.showToast('OUT THE BACK — NEXT SET INCOMING', 2.0);
@@ -96,8 +108,10 @@ async function startVRSession() {
     overlay.classList.add('hidden');
     floatingBar.classList.remove('visible');
     boardHud.showToast('SPREAD ARMS — TILT HANDS VS HORIZON TO CARVE', 4.2);
+    trackEvent('vr_session_start');
     session.addEventListener('end', () => {
       overlay.classList.remove('hidden');
+      trackEvent('vr_session_end', { waves_caught: settings.wavesCaught });
     });
   } catch (err) {
     vrStatus.textContent = `Could not start VR session: ${err.message}`;
@@ -110,6 +124,7 @@ btnDesktop.addEventListener('click', () => {
   coastalAudio.start();
   overlay.classList.add('hidden');
   floatingBar.classList.add('visible');
+  trackEvent('desktop_preview_start');
 });
 btnLineup.addEventListener('click', () => supBoard.resetToLineup());
 btnMenu.addEventListener('click', () => boardHud.toggleMenu());

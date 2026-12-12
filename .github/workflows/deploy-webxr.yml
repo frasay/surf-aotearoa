@@ -36,6 +36,8 @@ jobs:
         run: npm test --prefix webxr
 
       - name: Build WebXR Production Bundle
+        env:
+          VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
         run: npm run build --prefix webxr
 
       - name: Configure GitHub Pages
