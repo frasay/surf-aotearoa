@@ -345,27 +345,30 @@ export class SupBoard {
   }
 
   _buildVisual() {
-    // Sleek 7'4" Coastal Surfboard in crisp 16mm halftone ink
+    // Sleek 7'4" Surf Aotearoa Thruster in watery gouache cream & pounamu-jade
     const hullGeo = this._createSurfboardGeometry();
     const hullMat = createInkMaterial({
-      lightColor: 0xf7f4e8,
-      inkColor: 0x16424a,
-      tone: 0.94,
-      contrast: 1.30,
-      dotScale: 4.8,
-      outline: 1.0,
-      hatch: 0.28,
+      washColor: 0xebe4cc,
+      lightColor: 0xfcfaf0,
+      inkColor: 0x0e3e45,
+      washOpacity: 0.72,
+      tone: 0.92,
+      dotScale: 2.2,
+      outline: 0.95,
+      hatch: 0.25,
     });
     this.visualRoot.add(new THREE.Mesh(hullGeo, hullMat));
 
-    // Deep blue-green center wood stringer stripe
+    // Pounamu-jade center stringer stripe
     const stringerMat = createInkMaterial({
-      lightColor: 0x197070,
-      inkColor: 0x06262e,
-      tone: 0.45,
-      dotScale: 4.4,
-      outline: 1.0,
-      hatch: 0.72,
+      washColor: 0x167a6f,
+      lightColor: 0x45b5a4,
+      inkColor: 0x062928,
+      washOpacity: 0.88,
+      tone: 0.56,
+      dotScale: 2.1,
+      outline: 0.96,
+      hatch: 0.62,
     });
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.012, 2.05), stringerMat);
     stripe.position.set(0, 0.052, -0.02);
@@ -373,25 +376,29 @@ export class SupBoard {
 
     // Tail traction stomp pad
     const padMat = createInkMaterial({
-      lightColor: 0x3b4852,
-      inkColor: 0x0d151a,
-      tone: 0.30,
-      dotScale: 4.2,
-      outline: 0.95,
-      hatch: 0.80,
+      washColor: 0x2c3840,
+      lightColor: 0x4e5f6b,
+      inkColor: 0x0b1217,
+      washOpacity: 0.88,
+      tone: 0.34,
+      dotScale: 2.1,
+      outline: 0.94,
+      hatch: 0.72,
     });
     const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.014, 0.78), padMat);
     pad.position.set(0, 0.054, 0.56);
     this.visualRoot.add(pad);
 
-    // Classic crimson nose stripe accent matching the lighthouse
+    // Pōhutukawa-crimson nose chevron accent
     const redAccent = createInkMaterial({
-      lightColor: 0xd9483b,
-      inkColor: 0x6e1410,
-      tone: 0.68,
-      dotScale: 4.5,
-      outline: 0.98,
-      hatch: 0.55,
+      washColor: 0xc9342c,
+      lightColor: 0xf26d61,
+      inkColor: 0x5c110d,
+      washOpacity: 0.88,
+      tone: 0.70,
+      dotScale: 2.1,
+      outline: 0.95,
+      hatch: 0.45,
     });
     const barL = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.014, 0.24), redAccent);
     barL.position.set(-0.07, 0.060, -0.82);
@@ -470,15 +477,16 @@ export class SupBoard {
   }
 
   _buildWakeSpray() {
-    this._wakeCount = 28;
-    const geo = new THREE.IcosahedronGeometry(0.11, 0);
+    this._wakeCount = 34;
+    const geo = new THREE.IcosahedronGeometry(0.10, 0);
     const mat = createInkMaterial({
-      lightColor: 0xf9fcfb,
-      inkColor: 0x0a4a52,
+      washColor: 0xe6f8f5,
+      lightColor: 0xffffff,
+      inkColor: 0x0d545e,
+      washOpacity: 0.72,
       tone: 0.96,
-      contrast: 1.4,
-      dotScale: 5.0,
-      outline: 0.75,
+      dotScale: 2.2,
+      outline: 0.62,
       hatch: 0.0,
     });
     this._wakeMesh = new THREE.InstancedMesh(geo, mat, this._wakeCount);

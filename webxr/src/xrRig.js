@@ -48,21 +48,25 @@ export class XRSupRig {
   _setupXRControllers() {
     const gloveGeo = new THREE.IcosahedronGeometry(0.052, 1);
     const gloveMat = createInkMaterial({
-      lightColor: 0xf4f1e6,
+      washColor: 0xe6e2d3,
+      lightColor: 0xfaf8f0,
       inkColor: 0x0c3c47,
+      washOpacity: 0.76,
       tone: 0.86,
-      dotScale: 4.5,
-      outline: 1.0,
-      hatch: 0.45,
+      dotScale: 2.2,
+      outline: 0.94,
+      hatch: 0.40,
     });
     const bandGeo = new THREE.TorusGeometry(0.055, 0.010, 6, 16);
     const bandMat = createInkMaterial({
-      lightColor: 0xd9483b,
-      inkColor: 0x6e1410,
-      tone: 0.68,
-      dotScale: 4.5,
-      outline: 1.0,
-      hatch: 0.5,
+      washColor: 0xc9342c,
+      lightColor: 0xf26d61,
+      inkColor: 0x5c110d,
+      washOpacity: 0.88,
+      tone: 0.70,
+      dotScale: 2.1,
+      outline: 0.95,
+      hatch: 0.45,
     });
 
     for (let i = 0; i < 2; i++) {
