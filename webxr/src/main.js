@@ -248,6 +248,122 @@ btnDesktop.addEventListener('click', () => {
 btnLineup.addEventListener('click', () => supBoard.resetToLineup());
 btnMenu.addEventListener('click', () => boardHud.toggleMenu());
 
+// --- FormGate Feedback Modal (fg_site_9adf9339 + Cloudflare Turnstile) ---
+const FORMGATE_ENDPOINT = 'https://formgate-worker.formgate-worker.workers.dev/submit';
+const FORMGATE_SITE_KEY = 'fg_site_9adf9339';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGXxYi45DsrmvA7Y';
+
+const feedbackModal = document.getElementById('feedback-modal');
+const btnOpenFeedback = document.getElementById('btn-open-feedback');
+const btnCloseFeedback = document.getElementById('btn-close-feedback');
+const feedbackForm = document.getElementById('feedback-form');
+const fbTurnstileEl = document.getElementById('fb-turnstile');
+const fbSubmitBtn = document.getElementById('fb-submit');
+const fbStatusEl = document.getElementById('fb-status');
+
+let turnstileWidgetId = null;
+
+function ensureTurnstileRendered() {
+  if (turnstileWidgetId !== null || !fbTurnstileEl) return;
+  if (window.turnstile && typeof window.turnstile.render === 'function') {
+    turnstileWidgetId = window.turnstile.render(fbTurnstileEl, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: 'light',
+    });
+  } else {
+    setTimeout(ensureTurnstileRendered, 250);
+  }
+}
+
+function setFbStatus(type, msg) {
+  if (!fbStatusEl) return;
+  fbStatusEl.className = `fb-status visible ${type}`;
+  fbStatusEl.textContent = msg;
+}
+
+if (btnOpenFeedback && feedbackModal) {
+  btnOpenFeedback.addEventListener('click', () => {
+    feedbackModal.classList.add('open');
+    ensureTurnstileRendered();
+  });
+}
+if (btnCloseFeedback && feedbackModal) {
+  btnCloseFeedback.addEventListener('click', () => {
+    feedbackModal.classList.remove('open');
+  });
+}
+if (feedbackModal) {
+  feedbackModal.addEventListener('click', (e) => {
+    if (e.target === feedbackModal) feedbackModal.classList.remove('open');
+  });
+}
+if (feedbackForm) {
+  feedbackForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(feedbackForm);
+    const name = String(formData.get('name') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const headset = String(formData.get('headset') || '').trim();
+    const message = String(formData.get('message') || '').trim();
+    const website = String(formData.get('website') || '').trim();
+    const token =
+      (window.turnstile && turnstileWidgetId !== null && window.turnstile.getResponse(turnstileWidgetId)) ||
+      String(formData.get('cf-turnstile-response') || '');
+
+    if (!name || !email || !message) {
+      setFbStatus('error', 'Please fill in your name, email, and message.');
+      return;
+    }
+    if (!token) {
+      setFbStatus('error', 'Please complete the quick verification check first.');
+      return;
+    }
+
+    if (fbSubmitBtn) {
+      fbSubmitBtn.disabled = true;
+      fbSubmitBtn.textContent = 'Sending…';
+    }
+    setFbStatus('success', 'Sending your feedback…');
+
+    try {
+      const resp = await fetch(FORMGATE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          site_key: FORMGATE_SITE_KEY,
+          turnstile_token: token,
+          subject: 'Surf Aotearoa VR Feedback',
+          name,
+          email,
+          headset,
+          message,
+          website,
+        }),
+      });
+      const result = await resp.json();
+      if (resp.ok && result.ok) {
+        setFbStatus('success', result.message || 'Thanks! Your feedback has been sent to Guy.');
+        feedbackForm.reset();
+        if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+        trackEvent('feedback_submitted', { headset, device_mode: getDeviceMode() });
+      } else {
+        const fieldMsg = result.fields ? Object.values(result.fields).join(' ') : '';
+        setFbStatus('error', fieldMsg || result.error || 'Could not send feedback. Please try again.');
+        if (result.turnstile_reset && window.turnstile && turnstileWidgetId !== null) {
+          window.turnstile.reset(turnstileWidgetId);
+        }
+      }
+    } catch {
+      setFbStatus('error', 'Could not reach the server. Please check your connection and try again.');
+    } finally {
+      if (fbSubmitBtn) {
+        fbSubmitBtn.disabled = false;
+        fbSubmitBtn.textContent = 'Send Feedback';
+      }
+    }
+  });
+}
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();

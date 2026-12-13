@@ -203,7 +203,105 @@
       color: #0b6e64;
       margin-bottom: 4px;
     }
+    .feedback-row {
+      margin-top: 12px;
+      text-align: center;
+    }
+    button.link-btn {
+      background: transparent;
+      border: none;
+      color: #0b6e64;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    button.link-btn:hover { color: #073b4c; }
+
+    #feedback-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 59, 76, 0.55);
+      z-index: 30;
+      padding: 16px;
+      overflow-y: auto;
+      touch-action: auto;
+    }
+    #feedback-modal.open { display: flex; }
+    .modal-card {
+      max-width: 460px;
+      width: 100%;
+      background: #fafaf6;
+      border: 3px solid #073b4c;
+      border-radius: 10px;
+      padding: 22px 20px;
+      box-shadow: 8px 8px 0 #073b4c;
+      text-align: left;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 900;
+      color: #073b4c;
+    }
+    .modal-close {
+      background: #f0f5f3;
+      color: #073b4c;
+      border: 2px solid #073b4c;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .fb-field { margin-bottom: 10px; }
+    .fb-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #073b4c;
+    }
+    .fb-field input,
+    .fb-field select,
+    .fb-field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 2px solid #073b4c;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: auto;
+    }
+    .fb-field textarea { min-height: 82px; resize: vertical; }
+    .fb-turnstile { margin: 10px 0 12px; min-height: 65px; }
+    .fb-status {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      display: none;
+    }
+    .fb-status.visible { display: block; }
+    .fb-status.success { color: #0b6e64; }
+    .fb-status.error { color: #b52822; }
   </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
   <div id="overlay">
@@ -235,6 +333,50 @@
           <strong>Desktop:</strong> <code>A/D</code> carve · <code>1</code> wave size · <code>N</code> sound · <code>R</code> out back · <code>M</code> menu
         </div>
       </div>
+
+      <div class="feedback-row">
+        <button id="btn-open-feedback" type="button" class="link-btn">Send Feedback or Wave Ideas</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="fb-title">Send Feedback</h2>
+        <button id="btn-close-feedback" type="button" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <form id="feedback-form" novalidate>
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="fb-field">
+          <label for="fb-name">Name *</label>
+          <input id="fb-name" name="name" type="text" required placeholder="Your name" autocomplete="name" />
+        </div>
+        <div class="fb-field">
+          <label for="fb-email">Email *</label>
+          <input id="fb-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="fb-field">
+          <label for="fb-headset">Device / Headset</label>
+          <select id="fb-headset" name="headset">
+            <option value="Meta Quest 2">Meta Quest 2</option>
+            <option value="Meta Quest 3 / 3S">Meta Quest 3 / 3S</option>
+            <option value="PICO / Other VR">PICO / Other VR</option>
+            <option value="PCVR">PCVR</option>
+            <option value="Tablet / Phone">Tablet / Phone</option>
+            <option value="Desktop Browser">Desktop Browser</option>
+          </select>
+        </div>
+        <div class="fb-field">
+          <label for="fb-message">Message *</label>
+          <textarea id="fb-message" name="message" required placeholder="How did the waves, barrels, or controls feel?"></textarea>
+        </div>
+        <div id="fb-turnstile" class="fb-turnstile"></div>
+        <button id="fb-submit" type="submit" class="primary" style="width:100%;padding:11px 16px;font-size:14px;">Send Feedback</button>
+        <p id="fb-status" class="fb-status" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </div>
 

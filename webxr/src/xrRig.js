@@ -116,6 +116,8 @@ export class XRSupRig {
 
   _setupDesktopInput() {
     window.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       this.keys[e.code] = true;
       if (e.repeat) return;
       if (e.code === 'KeyR' && this.supBoard) this.supBoard.resetToLineup();
