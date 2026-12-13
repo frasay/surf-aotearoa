@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://frasay.github.io/surf-aotearoa/sitemap.xml

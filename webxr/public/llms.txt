@@ -1,0 +1,26 @@
+# Surf Aotearoa VR (by Guy Fraser)
+
+> Free, zero-install WebXR browser VR surfing game set on a rocky New Zealand point break. Play directly in any VR headset browser with hand controllers (Meta Quest 2, Quest 3, Quest 3S, PICO, PCVR), or play in 2D on tablets and desktop browsers.
+
+## URL
+- Play now: https://frasay.github.io/surf-aotearoa/
+
+## Key Features
+- **Zero Install (WebXR):** Launches straight from the browser — no app store download or sideloading required.
+- **Natural Arms-Out Horizon Steering:** Spread both VR hand controllers wide and tilt left or right relative to the horizon to carve smoothly down the peeling wave face.
+- **Three Wave Presets:**
+  - Mellow (1.6m) — clean, forgiving point-break wall.
+  - Clean Point (2.2m) — fast, carving open wall.
+  - Green Room (3.0m) — hollow, curling 3D barrels with live tube-ride timers and best-tube tracking.
+- **Aotearoa Coastal World:** Stylized watery-gouache New Zealand headland with a red-and-white lighthouse, volcanic rock breakwater with dynamic wave surge, offshore sea stacks (solid collision with haptic knock wipeout), Pōhutukawa trees, and soaring Karoro seabirds.
+- **Cross-Device Play:** Full immersive VR on any dual-controller WebXR headset, plus a touch carve bar for tablets and keyboard/mouse controls on desktop.
+- **Optional Ocean Audio:** Built-in procedural ocean surf and barrel audio with an instant Sound ON/OFF toggle.
+
+## Controls Summary
+- **VR:** Spread arms and tilt hands left/right to carve; A/X to return out the back; Left Stick Click for Settings (Wave Size, Right/Left Point Break, Carve Sensitivity, Horizon Tilt Comfort, Sound ON/OFF).
+- **Tablet:** Drag the bottom carve bar to steer; drag the screen to look around.
+- **Desktop:** `A`/`D` to carve, `1` to cycle wave size, `N` to toggle sound, `R` to return out the back, `M` for settings menu.
+
+## Creator & Feedback
+- Created by Guy Fraser.
+- In-app feedback form available on the intro screen.
