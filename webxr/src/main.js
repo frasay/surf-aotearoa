@@ -26,9 +26,9 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 document.body.appendChild(renderer.domElement);
 
-// Build synchronized coastal surf world & player systems (pure drop-in & surf, no paddle!)
+// Build synchronized coastal surf world & player systems
 const waveField = new WaveField(settings);
-const oceanMesh = new OceanMesh(waveField);
+const oceanMesh = new OceanMesh(waveField, settings);
 const coastalEnv = new CoastalEnvironment(waveField, settings);
 const supBoard = new SupBoard(waveField, coastalEnv, settings);
 const boardHud = new BoardHud(supBoard, settings);
@@ -41,22 +41,62 @@ scene.add(supBoard.group);
 scene.add(boardHud.group);
 scene.add(xrRig.originGroup);
 
-// Wire feedback hooks
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+function getDeviceMode() {
+  if (settings.isVrActive) return 'vr';
+  return isTouchDevice ? 'tablet' : 'desktop';
+}
+
+// Wire feedback hooks & GA4 gameplay telemetry
 supBoard.onWaveCaught = () => {
-  boardHud.showToast('DROP-IN! SPREAD ARMS & TILT TO CARVE ->', 2.6);
+  const msg = settings.getBarrelIntensity() > 0.25
+    ? 'DROP-IN! CARVE HIGH INTO THE BARREL ->'
+    : 'DROP-IN! CARVE THE CLEAN WALL ->';
+  boardHud.showToast(msg, 2.4);
   xrRig.pulseBothHaptics(0.42, 90);
   coastalAudio.triggerSplash(0.75);
   trackEvent('wave_caught', {
     wave_preset: settings.getWavePresetName(),
     break_direction: settings.breakDirection > 0 ? 'right' : 'left',
     vr_active: settings.isVrActive,
+    device_mode: getDeviceMode(),
+    waves_caught: settings.wavesCaught,
   });
 };
-supBoard.onWipedOut = () => {
-  boardHud.showToast('WIPEOUT — HEADING OUT THE BACK...', 1.8);
-  xrRig.pulseBothHaptics(0.75, 180);
+supBoard.onBarrelEntered = () => {
+  boardHud.showToast('IN THE BARREL!! HOLD YOUR LINE!', 2.2);
+  xrRig.pulseBothHaptics(0.35, 140);
+  trackEvent('barrel_entered', {
+    wave_preset: settings.getWavePresetName(),
+    vr_active: settings.isVrActive,
+    device_mode: getDeviceMode(),
+  });
+};
+supBoard.onBarrelExited = (tubeDur) => {
+  boardHud.showToast(`SPIT OUT! ${tubeDur.toFixed(1)}s TUBE RIDE!`, 2.6);
+  xrRig.pulseBothHaptics(0.50, 120);
+  trackEvent('tube_ride', {
+    tube_time_s: Number(tubeDur.toFixed(1)),
+    best_tube_s: Number(settings.bestTubeTime.toFixed(1)),
+    tubes_completed: settings.tubesCompleted,
+    wave_preset: settings.getWavePresetName(),
+    vr_active: settings.isVrActive,
+    device_mode: getDeviceMode(),
+  });
+};
+supBoard.onWipedOut = (reason = 'wave') => {
+  if (reason === 'rock') {
+    boardHud.showToast('HIT THE ROCKS! WIPEOUT — HEADING OUT THE BACK...', 2.0);
+    xrRig.pulseBothHaptics(1.0, 240);
+  } else {
+    boardHud.showToast('WIPEOUT — HEADING OUT THE BACK...', 1.8);
+    xrRig.pulseBothHaptics(0.75, 180);
+  }
   coastalAudio.triggerSplash(1.0);
   trackEvent('wipeout', {
+    reason,
+    wave_preset: settings.getWavePresetName(),
+    device_mode: getDeviceMode(),
     ride_time_s: Number(settings.currentRideTime.toFixed(1)),
     top_speed_kmh: Number((settings.topSpeedMps * 3.6).toFixed(1)),
   });
@@ -67,19 +107,49 @@ supBoard.onReset = () => {
 
 boardHud.showToast('SPREAD ARMS — TILT HANDS VS HORIZON TO CARVE', 4.0);
 
-// --- Landing Overlay & WebXR Session Management ---
+// --- Landing Overlay, Sound Toggle & WebXR Session Management ---
 const overlay = document.getElementById('overlay');
 const vrStatus = document.getElementById('vr-status');
 const btnEnterVr = document.getElementById('btn-enter-vr');
 const btnDesktop = document.getElementById('btn-desktop');
 const floatingBar = document.getElementById('floating-bar');
 const btnReenterVr = document.getElementById('btn-reenter-vr');
+const btnWave = document.getElementById('btn-wave');
+const btnSound = document.getElementById('btn-sound');
 const btnLineup = document.getElementById('btn-lineup');
 const btnMenu = document.getElementById('btn-menu');
 const touchControls = document.getElementById('touch-controls');
 const carvePad = document.getElementById('carve-pad');
 const carveKnob = document.getElementById('carve-knob');
-const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+let prevWavePresetIndex = settings.wavePresetIndex;
+let prevSoundEnabled = settings.soundEnabled;
+
+function syncUIWithSettings() {
+  coastalAudio.setEnabled(settings.soundEnabled);
+  if (btnSound) btnSound.textContent = settings.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+  if (btnWave) btnWave.textContent = `Wave: ${settings.getWavePresetName()}`;
+
+  if (settings.wavePresetIndex !== prevWavePresetIndex) {
+    prevWavePresetIndex = settings.wavePresetIndex;
+    trackEvent('wave_preset_changed', {
+      wave_preset: settings.getWavePresetName(),
+      device_mode: getDeviceMode(),
+    });
+  }
+  if (settings.soundEnabled !== prevSoundEnabled) {
+    prevSoundEnabled = settings.soundEnabled;
+    trackEvent('sound_toggled', {
+      sound_enabled: settings.soundEnabled,
+      device_mode: getDeviceMode(),
+    });
+  }
+}
+settings.onChange(syncUIWithSettings);
+syncUIWithSettings();
+
+if (btnWave) btnWave.addEventListener('click', () => settings.cycleWavePreset());
+if (btnSound) btnSound.addEventListener('click', () => settings.toggleSound());
 
 function updateCarveFromClientX(clientX) {
   if (!carvePad || !carveKnob) return;
@@ -148,10 +218,16 @@ async function startVRSession() {
     floatingBar.classList.remove('visible');
     if (touchControls) touchControls.classList.remove('visible');
     boardHud.showToast('SPREAD ARMS — TILT HANDS VS HORIZON TO CARVE', 4.2);
-    trackEvent('vr_session_start');
+    trackEvent('vr_session_start', { wave_preset: settings.getWavePresetName() });
     session.addEventListener('end', () => {
       overlay.classList.remove('hidden');
-      trackEvent('vr_session_end', { waves_caught: settings.wavesCaught });
+      trackEvent('vr_session_end', {
+        waves_caught: settings.wavesCaught,
+        tubes_completed: settings.tubesCompleted,
+        best_tube_s: Number(settings.bestTubeTime.toFixed(1)),
+        best_ride_s: Number(settings.bestRideTime.toFixed(1)),
+        top_speed_kmh: Number((settings.topSpeedMps * 3.6).toFixed(1)),
+      });
     });
   } catch (err) {
     vrStatus.textContent = `Could not start VR session: ${err.message}`;
@@ -167,7 +243,7 @@ btnDesktop.addEventListener('click', () => {
   if (isTouchDevice && touchControls) {
     touchControls.classList.add('visible');
   }
-  trackEvent(isTouchDevice ? 'tablet_session_start' : 'desktop_preview_start');
+  trackEvent(isTouchDevice ? 'tablet_session_start' : 'desktop_preview_start', { wave_preset: settings.getWavePresetName() });
 });
 btnLineup.addEventListener('click', () => supBoard.resetToLineup());
 btnMenu.addEventListener('click', () => boardHud.toggleMenu());
@@ -205,7 +281,7 @@ renderer.setAnimationLoop((nowMs) => {
     coastalEnv.update(waveField.simTime);
     oceanMesh.update(frameDt, supBoard.position);
     boardHud.update(frameDt);
-    coastalAudio.update(frameDt, supBoard.velocity.length(), supBoard.isRidingWave);
+    coastalAudio.update(frameDt, supBoard.velocity.length(), supBoard.isRidingWave, supBoard.isInBarrel);
   }
 
   renderer.render(scene, camera);

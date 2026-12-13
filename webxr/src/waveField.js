@@ -76,6 +76,9 @@ export class WaveField {
     this._uniforms.u_reef_origin.value.set(this.reefOriginX, this.reefOriginZ);
     this._uniforms.u_reef_slope.value = this.reefSlope;
     this._uniforms.u_swell_amps.value.set(this.swellAmp1, this.swellAmp2);
+    if (this._uniforms.u_barrel_intensity) {
+      this._uniforms.u_barrel_intensity.value = this.settings ? this.settings.getBarrelIntensity() : 0.0;
+    }
   }
 
   step(delta) {
@@ -217,6 +220,68 @@ export class WaveField {
       pts.push(new THREE.Vector3(wx, wy, zCrest));
     }
     return pts;
+  }
+
+  /**
+   * Returns active hollow barrel descriptors for rendering 3D overhanging curling lips
+   * and testing whether the surfer is riding inside the tube.
+   */
+  getActiveBarrels(t = this.simTime) {
+    const barrels = [];
+    const barrelIntensity = this.settings ? this.settings.getBarrelIntensity() : 0.85;
+    if (barrelIntensity < 0.25) return barrels;
+
+    const effHeight = this.baseWaveHeight * this.heightScale;
+    for (let i = 0; i < NUM_SET_WAVES; i++) {
+      const age = posMod(t - i * this.waveSpacing, this.setPeriod);
+      const zCrest = this.zSpawn + age * this.waveSpeed;
+      if (zCrest < this.reefOriginZ - 4.0 || zCrest > this.zFadeOut - 16.0) continue;
+
+      const entryEnv = smoothstep(this.zSpawn + 4.0, this.zSpawn + 22.0, zCrest);
+      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 24.0, this.zFadeOut, zCrest);
+      const shoal = smoothstep(-14.0, 4.0, zCrest - this.reefOriginZ);
+      const strength = entryEnv * exitEnv * shoal * barrelIntensity;
+      if (strength < 0.22) continue;
+
+      const bxPeel = this.reefOriginX - (zCrest - this.reefOriginZ) / this.reefSlope;
+      const wxPeel = bxPeel * this.breakDirection;
+      const exposure = this.breakwaterExposure(wxPeel, zCrest);
+      if (exposure < 0.45) continue;
+
+      const crestY = this.sampleHeight(wxPeel, zCrest, t);
+      barrels.push({
+        index: i,
+        bxPeel,
+        wxPeel,
+        zCrest,
+        crestY,
+        effHeight,
+        strength: clamp(strength, 0.0, 1.3),
+        breakDir: this.breakDirection,
+      });
+    }
+    return barrels;
+  }
+
+  /**
+   * Checks if a world XZ position is tucked inside an active hollow barrel tube.
+   */
+  sampleBarrelState(worldX, worldZ, t = this.simTime) {
+    const barrels = this.getActiveBarrels(t);
+    const bx = worldX * this.breakDirection;
+    for (const b of barrels) {
+      // p < 0 is ahead of the peel point (open tube mouth), p > 0 is deep inside the pocket
+      const p = bx - b.bxPeel;
+      const wrapOffset = clamp((bx - this.reefOriginX) * 0.08, -2.5, 4.0);
+      const u = worldZ - (b.zCrest - wrapOffset);
+      // Generous sweet-spot pocket under the curling lip:
+      // lateral p in [-11.5m .. +2.0m], front-face u in [0.4m .. 5.2m]
+      if (p >= -11.5 && p <= 2.2 && u >= -0.2 && u <= 5.6 && b.strength > 0.35) {
+        const depth = clamp(1.0 - Math.abs(p + 3.5) / 8.0, 0.2, 1.0) * clamp(b.strength, 0.0, 1.0);
+        return { inBarrel: true, barrelDepth: depth, zCrest: b.zCrest };
+      }
+    }
+    return { inBarrel: false, barrelDepth: 0.0, zCrest: 0.0 };
   }
 
   getNextWaveEtaAtLineup() {

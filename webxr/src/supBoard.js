@@ -59,6 +59,7 @@ export class SupBoard {
 
     this.isWaitingOutBack = true;
     this.isRidingWave = false;
+    this.isInBarrel = false;
     this.isWipedOut = false;
     this._wipeoutTimer = 0.0;
     this._bayIdleTimer = 0.0;
@@ -66,6 +67,8 @@ export class SupBoard {
     this._lastFramePos = new THREE.Vector3();
 
     this.onWaveCaught = null;
+    this.onBarrelEntered = null;
+    this.onBarrelExited = null;
     this.onWipedOut = null;
     this.onReset = null;
 
@@ -123,18 +126,18 @@ export class SupBoard {
     if (this.onReset) this.onReset();
   }
 
-  triggerWipeout() {
+  triggerWipeout(reason = 'wave') {
     if (this.isWipedOut) return;
     this.isWipedOut = true;
     this._wipeoutTimer = 1.65;
     this.isRidingWave = false;
     this.isWaitingOutBack = false;
-    this.velocity.multiplyScalar(0.28);
+    this.velocity.multiplyScalar(reason === 'rock' ? -0.18 : 0.28);
     if (this.settings) {
       this.settings.recordRideFinished();
       this.settings.rideState = 'WIPEOUT';
     }
-    if (this.onWipedOut) this.onWipedOut();
+    if (this.onWipedOut) this.onWipedOut(reason);
   }
 
   step(delta) {
@@ -239,15 +242,19 @@ export class SupBoard {
       this.velocity.multiplyScalar(this.maxSurfSpeed / horizSpeed);
     }
 
-    // Breakwater rock collision -> triggers wipeout & returns out the back
+    // Breakwater & sea stack rock collision -> physical knock, haptic wipeout & return out the back
     if (this.coastalEnv && this.coastalEnv.rockColliders) {
       for (const rock of this.coastalEnv.rockColliders) {
         const dx = pos.x - rock.x;
         const dz = pos.z - rock.z;
         const rad = rock.r + 1.55;
         const dist = Math.hypot(dx, dz);
-        if (dist < rad && dist > 0.001) {
-          this.triggerWipeout();
+        if (dist < rad) {
+          const nx = dist > 0.001 ? dx / dist : 0.0;
+          const nz = dist > 0.001 ? dz / dist : -1.0;
+          pos.x = rock.x + nx * rad;
+          pos.z = rock.z + nz * rad;
+          this.triggerWipeout('rock');
           break;
         }
       }
@@ -271,7 +278,7 @@ export class SupBoard {
       this.triggerWipeout();
     }
 
-    // Ride tracking
+    // Ride & Barrel Tube tracking
     const ridingNow =
       (faceEnergy > 0.20 && speedFwd > 3.8) ||
       (this.isRidingWave && speedFwd > 2.8 && (faceEnergy > 0.10 || foam > 0.25));
@@ -281,7 +288,28 @@ export class SupBoard {
       if (this.onWaveCaught) this.onWaveCaught();
     } else if (!ridingNow && this.isRidingWave) {
       this.isRidingWave = false;
+      this.isInBarrel = false;
       if (this.settings) this.settings.recordRideFinished();
+    }
+
+    // Check if surfer is tucked cleanly inside the hollow 3D curling barrel!
+    const barrelInfo = this.isRidingWave && this.waveField.sampleBarrelState
+      ? this.waveField.sampleBarrelState(pos.x, pos.z)
+      : { inBarrel: false, barrelDepth: 0.0 };
+
+    if (barrelInfo.inBarrel && !this.isInBarrel) {
+      this.isInBarrel = true;
+      if (this.settings) this.settings.isInBarrel = true;
+      if (this.onBarrelEntered) this.onBarrelEntered();
+    } else if (!barrelInfo.inBarrel && this.isInBarrel) {
+      this.isInBarrel = false;
+      const tubeDur = this.settings ? this.settings.currentTubeTime : 0.0;
+      if (this.settings) this.settings.recordTubeFinished();
+      if (tubeDur > 0.35 && this.onBarrelExited) this.onBarrelExited(tubeDur);
+    }
+
+    if (this.isInBarrel && this.settings) {
+      this.settings.currentTubeTime += delta;
     }
 
     // After finishing a ride and slowing down in the calm bay, smoothly cycle back out the back
@@ -324,6 +352,10 @@ export class SupBoard {
       if (speed > this.settings.topSpeedMps) this.settings.topSpeedMps = speed;
       if (this.isWipedOut) {
         this.settings.rideState = 'WIPEOUT';
+      } else if (this.isInBarrel) {
+        this.settings.rideState = 'BARREL!!';
+        this.settings.currentRideTime += delta;
+        this.settings.currentRideDistance += pos.distanceTo(this._lastFramePos);
       } else if (this.isRidingWave) {
         this.settings.rideState = 'RIDING';
         this.settings.currentRideTime += delta;

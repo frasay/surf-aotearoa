@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Surf Aotearoa VR — WebXR Coastal Surf</title>
+  <title>Guy Fraser presents Surf Aotearoa VR</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -195,15 +195,24 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       pointer-events: none;
     }
+    .presenter {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #0b6e64;
+      margin-bottom: 4px;
+    }
   </style>
 </head>
 <body>
   <div id="overlay">
     <div class="card">
-      <div class="badge">Watery Gouache · Procedural Cliffs &amp; Surge · WebXR</div>
+      <div class="badge">Breakwater Bay · 3.0m Hollow Barrels · WebXR</div>
+      <div class="presenter">Guy Fraser presents</div>
       <h1>SURF AOTEAROA VR</h1>
       <p class="subtitle">
-        Auto drop-in on emerald-teal waves peeling off the Aotearoa lighthouse headland.
+        Surf clean point-break walls or step up to 3.0m Green Room barrels at Breakwater Bay.
         Spread your arms in VR — or slide to carve on a tablet or desktop.
       </p>
 
@@ -217,13 +226,13 @@
       <div class="controls">
         <strong>VR Controls (Any Dual-Controller Headset):</strong>
         <ul>
-          <li><strong>Auto Drop-In:</strong> Wait out the back — your board drops in automatically as the set wave lifts your tail.</li>
+          <li><strong>Wave Size & Barrels:</strong> Mellow (1.6m) & Clean Point (2.2m) are open walls; pick <strong>Green Room (3.0m)</strong> in Settings for hollow barrels!</li>
           <li><strong>Carve on the Wave:</strong> Spread your arms wide and tilt your hands left/right against the horizon.</li>
-          <li><strong>A / X:</strong> Out the back · <strong>Left Stick Click:</strong> Settings</li>
+          <li><strong>A / X:</strong> Out the back · <strong>Left Stick Click:</strong> Settings (Wave Size, Break Direction, Sound)</li>
         </ul>
         <div style="margin-top:8px;">
           <strong>Tablet:</strong> Drag bottom bar to carve · Drag screen to look<br/>
-          <strong>Desktop:</strong> <code>A / D</code> carve · <code>Right-Drag</code> look · <code>R</code> out the back · <code>M</code> settings
+          <strong>Desktop:</strong> <code>A/D</code> carve · <code>1</code> wave size · <code>N</code> sound · <code>R</code> out back · <code>M</code> menu
         </div>
       </div>
     </div>
@@ -231,7 +240,9 @@
 
   <div id="floating-bar">
     <button id="btn-reenter-vr" class="mini-btn" style="display:none;">Enter VR</button>
-    <button id="btn-lineup" class="mini-btn">Out the Back (R)</button>
+    <button id="btn-wave" class="mini-btn">Wave: Clean Point (2.2m)</button>
+    <button id="btn-sound" class="mini-btn">Sound: ON</button>
+    <button id="btn-lineup" class="mini-btn">Out Back (R)</button>
     <button id="btn-menu" class="mini-btn">Settings (M)</button>
   </div>
 
