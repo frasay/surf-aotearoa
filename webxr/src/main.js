@@ -8,7 +8,7 @@ import { XRSupRig } from './xrRig.js';
 import { BoardHud } from './boardHud.js';
 import { CoastalAudio } from './coastalAudio.js';
 import { inkSharedUniforms } from './inkMaterial.js';
-import { initAnalytics, trackEvent } from './analytics.js';
+import { initAnalytics, trackEvent, detectVrHeadset } from './analytics.js';
 
 initAnalytics();
 
@@ -42,6 +42,7 @@ scene.add(boardHud.group);
 scene.add(xrRig.originGroup);
 
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+let detectedVrHeadset = 'none';
 function getDeviceMode() {
   if (settings.isVrActive) return 'vr';
   return isTouchDevice ? 'tablet' : 'desktop';
@@ -60,6 +61,7 @@ supBoard.onWaveCaught = () => {
     break_direction: settings.breakDirection > 0 ? 'right' : 'left',
     vr_active: settings.isVrActive,
     device_mode: getDeviceMode(),
+    vr_headset: settings.isVrActive ? detectedVrHeadset : 'none',
     waves_caught: settings.wavesCaught,
   });
 };
@@ -70,6 +72,7 @@ supBoard.onBarrelEntered = () => {
     wave_preset: settings.getWavePresetName(),
     vr_active: settings.isVrActive,
     device_mode: getDeviceMode(),
+    vr_headset: settings.isVrActive ? detectedVrHeadset : 'none',
   });
 };
 supBoard.onBarrelExited = (tubeDur) => {
@@ -82,6 +85,7 @@ supBoard.onBarrelExited = (tubeDur) => {
     wave_preset: settings.getWavePresetName(),
     vr_active: settings.isVrActive,
     device_mode: getDeviceMode(),
+    vr_headset: settings.isVrActive ? detectedVrHeadset : 'none',
   });
 };
 supBoard.onWipedOut = (reason = 'wave') => {
@@ -97,6 +101,7 @@ supBoard.onWipedOut = (reason = 'wave') => {
     reason,
     wave_preset: settings.getWavePresetName(),
     device_mode: getDeviceMode(),
+    vr_headset: settings.isVrActive ? detectedVrHeadset : 'none',
     ride_time_s: Number(settings.currentRideTime.toFixed(1)),
     top_speed_kmh: Number((settings.topSpeedMps * 3.6).toFixed(1)),
   });
@@ -218,10 +223,28 @@ async function startVRSession() {
     floatingBar.classList.remove('visible');
     if (touchControls) touchControls.classList.remove('visible');
     boardHud.showToast('SPREAD ARMS — TILT HANDS VS HORIZON TO CARVE', 4.2);
-    trackEvent('vr_session_start', { wave_preset: settings.getWavePresetName() });
+
+    const gl = renderer.getContext();
+    detectedVrHeadset = detectVrHeadset(session, gl);
+    const refreshHeadset = () => {
+      detectedVrHeadset = detectVrHeadset(session, gl);
+    };
+    session.addEventListener('inputsourceschange', refreshHeadset);
+
+    // Wait briefly for controller profiles if inputSources aren't populated yet
+    if (!session.inputSources || session.inputSources.length === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      refreshHeadset();
+    }
+
+    trackEvent('vr_session_start', {
+      wave_preset: settings.getWavePresetName(),
+      vr_headset: detectedVrHeadset,
+    });
     session.addEventListener('end', () => {
       overlay.classList.remove('hidden');
       trackEvent('vr_session_end', {
+        vr_headset: detectedVrHeadset,
         waves_caught: settings.wavesCaught,
         tubes_completed: settings.tubesCompleted,
         best_tube_s: Number(settings.bestTubeTime.toFixed(1)),
