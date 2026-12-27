@@ -32,6 +32,11 @@ export class CoastalEnvironment {
 
     this.rockColliders = [];
     this.lineupBuoy = null;
+    this.lineupBuoyRadius = 0.55;
+    this._buoyHitTime = -10.0;
+    this._buoyHitDir = new THREE.Vector2(0, 1);
+    this._buoyHitAmp = 0.0;
+    this._lastEnvTime = 0.0;
     this._birds = [];
     this._beaconBeam = null;
 
@@ -712,12 +717,31 @@ export class CoastalEnvironment {
     }
   }
 
+  triggerBuoyBump(nx, nz, intensity = 1.0) {
+    this._buoyHitTime = this._lastEnvTime;
+    const len = Math.hypot(nx, nz) || 1.0;
+    this._buoyHitDir.set(-nx / len, -nz / len);
+    this._buoyHitAmp = Math.min(1.4, Math.max(0.45, intensity));
+  }
+
   update(timeSec = 0) {
     if (this.lineupBuoy && this.waveField) {
       const sample = this.waveField.sampleFull(this.lineupBuoy.position.x, this.lineupBuoy.position.z);
       this.lineupBuoy.position.y = sample.height;
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), sample.normal);
       this.lineupBuoy.quaternion.copy(q);
+      this._lastEnvTime = timeSec;
+      if (this._buoyHitAmp > 0.001) {
+        const elapsed = Math.max(0.0, timeSec - this._buoyHitTime);
+        if (elapsed < 3.2) {
+          const wobble = Math.sin(elapsed * 7.5) * Math.exp(-elapsed * 1.9) * this._buoyHitAmp * 0.42;
+          const axis = new THREE.Vector3(this._buoyHitDir.y, 0, -this._buoyHitDir.x).normalize();
+          const qBump = new THREE.Quaternion().setFromAxisAngle(axis, wobble);
+          this.lineupBuoy.quaternion.premultiply(qBump);
+        } else {
+          this._buoyHitAmp = 0.0;
+        }
+      }
     }
 
     if (this._beaconBeam) {

@@ -76,6 +76,8 @@ export class SupBoard {
     this.onFoamCurtainHit = null;
     this.onWipedOut = null;
     this.onReset = null;
+    this.onBuoyBounce = null;
+    this._buoyCooldown = 0.0;
 
     this._buildVisual();
     this._buildWakeSpray();
@@ -268,6 +270,46 @@ export class SupBoard {
     }
 
     // Breakwater & sea stack rock collision -> physical knock, haptic wipeout & return out the back
+    this._buoyCooldown = Math.max(0.0, this._buoyCooldown - delta);
+    if (this.coastalEnv && this.coastalEnv.lineupBuoy) {
+      const buoyPos = this.coastalEnv.lineupBuoy.position;
+      const dx = pos.x - buoyPos.x;
+      const dz = pos.z - buoyPos.z;
+      const hullR = this.coastalEnv.lineupBuoyRadius || 1.18;
+      const buoyRad = hullR + Math.max(this.boardWidth * 0.95, 0.55);
+      const dist = Math.hypot(dx, dz);
+      if (dist < buoyRad) {
+        const nx = dist > 0.001 ? dx / dist : 0.0;
+        const nz = dist > 0.001 ? dz / dist : -1.0;
+        pos.x = buoyPos.x + nx * (buoyRad + 0.06);
+        pos.z = buoyPos.z + nz * (buoyRad + 0.06);
+        const vn = this.velocity.x * nx + this.velocity.z * nz;
+        const impactSpeed = Math.max(Math.abs(vn), this.velocity.length() * 0.5, 2.2);
+        if (vn < 0.0) {
+          const bounceImpulse = -1.65 * vn;
+          this.velocity.x += nx * bounceImpulse;
+          this.velocity.z += nz * bounceImpulse;
+        }
+        const newVn = this.velocity.x * nx + this.velocity.z * nz;
+        if (newVn < 3.4) {
+          this.velocity.x += nx * (3.4 - newVn);
+          this.velocity.z += nz * (3.4 - newVn);
+        }
+        const crossSpin = fwd.x * nz - fwd.z * nx;
+        this.yawRate = clamp(this.yawRate + Math.sign(crossSpin || 1) * 1.15, -3.2, 3.2);
+        this.visualRoll = clamp(this.visualRoll + Math.sign(crossSpin || 1) * 0.22, -0.7, 0.7);
+        if (this._buoyCooldown <= 0.0) {
+          this._buoyCooldown = 0.45;
+          if (this.coastalEnv.triggerBuoyBump) {
+            this.coastalEnv.triggerBuoyBump(nx, nz, clamp(impactSpeed / 5.5, 0.5, 1.35));
+          }
+          if (this.onBuoyBounce) {
+            this.onBuoyBounce(impactSpeed);
+          }
+        }
+      }
+    }
+
     if (this.coastalEnv && this.coastalEnv.rockColliders) {
       for (const rock of this.coastalEnv.rockColliders) {
         const dx = pos.x - rock.x;

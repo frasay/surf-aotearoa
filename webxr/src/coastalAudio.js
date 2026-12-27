@@ -83,6 +83,39 @@ export class CoastalAudio {
     this._started = true;
   }
 
+  triggerBuoyThud(intensity = 0.9) {
+    this.triggerSplash(Math.min(1.0, intensity * 0.95));
+    if (!this._ctx || !this._masterGain || !this._enabled) return;
+    const now = this._ctx.currentTime;
+    const amp = Math.min(0.42, Math.max(0.18, intensity * 0.36));
+
+    // Hollow low-mid steel buoy thud
+    const osc1 = this._ctx.createOscillator();
+    const g1 = this._ctx.createGain();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(148, now);
+    osc1.frequency.exponentialRampToValueAtTime(58, now + 0.24);
+    g1.gain.setValueAtTime(amp, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc1.connect(g1);
+    g1.connect(this._masterGain);
+    osc1.start(now);
+    osc1.stop(now + 0.27);
+
+    // Subtle resonant metallic clang overtone
+    const osc2 = this._ctx.createOscillator();
+    const g2 = this._ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(312, now);
+    osc2.frequency.exponentialRampToValueAtTime(164, now + 0.18);
+    g2.gain.setValueAtTime(amp * 0.38, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc2.connect(g2);
+    g2.connect(this._masterGain);
+    osc2.start(now);
+    osc2.stop(now + 0.20);
+  }
+
   triggerSplash(intensity = 0.5) {
     if (!this._ctx || !this._splashGain || !this._enabled) return;
     const now = this._ctx.currentTime;
